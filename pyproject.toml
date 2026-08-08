@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lastfm-scrobbler"
-version = "0.1.0"
+version = "2.0.0"
 description = "A CLI Last.fm (automatic / bot) scrobbler with reusable authentication, track selection modes, and timestamp strategies."
 authors = [
   {name = "playfairs"}
