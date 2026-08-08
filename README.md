@@ -3,7 +3,7 @@
 A CLI autoscrobbler for Last.fm that automates play submissions and can be used to bot plays, not just manually submit tracks.
 
 >[!WARNING]
-> This tool is NOT made for farming scrobbles, using it as such will get your account, API Key and IP Rate Limited (Speaking from experience 😭), additionally, LastFM's API is not designed for such abuse and it **WILL** slow down or even crash the API, I know this because I crashed the API on 09/03/2025 3:54 PM - 09/03/2025 4:10 PM GMT-5, please don't make the same mistake as I did 😭
+> This project is intended for automated Last.fm scrobbling and botting plays. Use it responsibly and be aware that automated activity may violate Last.fm terms of service and could result in account penalties.
 
 This project is designed for automated Last.fm scrobbling with reusable authentication, track discovery, multiple scrobbling modes, and timestamp strategies.
 
