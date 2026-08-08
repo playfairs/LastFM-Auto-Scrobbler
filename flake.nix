@@ -29,6 +29,16 @@
           default = pkgs.mkShell {
             buildInputs =
               [ pythonEnv pkgs.black pkgs.isort pkgs.ruff pkgs.git ];
+            shellHook = ''
+              if [ -d .venv ]; then
+                . .venv/bin/activate
+              else
+                ${pythonEnv.interpreter} -m venv .venv
+                . .venv/bin/activate
+                python -m pip install --upgrade pip setuptools wheel
+              fi
+              echo "Activated .venv (use 'deactivate' to exit)"
+            '';
           };
         };
 
