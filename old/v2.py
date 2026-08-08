@@ -6,13 +6,15 @@ import time
 import asyncio
 import os
 import random
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+ROOT_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(dotenv_path=ROOT_DIR / ".env")
 API_KEY = os.getenv("API_KEY")
 API_SECRET = os.getenv("API_SECRET")
 LASTFM_API = "https://ws.audioscrobbler.com/2.0/"
-SESSION_FILE = "lastfm_session.txt"
+SESSION_FILE = str(ROOT_DIR / "lastfm_session.txt")
 
 
 def generate_api_sig(params: dict) -> str:
@@ -145,4 +147,3 @@ async def main():
 
 
 asyncio.run(main())
-

@@ -5,22 +5,26 @@ import hashlib
 import time
 import asyncio
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+ROOT_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(dotenv_path=ROOT_DIR / ".env")
 API_KEY = os.getenv("API_KEY")
 API_SECRET = os.getenv("API_SECRET")
 LASTFM_API = "https://ws.audioscrobbler.com/2.0/"
-SESSION_FILE = "lastfm_session.txt"
+SESSION_FILE = str(ROOT_DIR / "lastfm_session.txt")
+
 
 def generate_api_sig(params: dict) -> str:
     sig_str = ""
     for k in sorted(params.keys()):
-        if k in ["format", "callback"]: 
+        if k in ["format", "callback"]:
             continue
         sig_str += f"{k}{params[k]}"
     sig_str += API_SECRET
     return hashlib.md5(sig_str.encode("utf-8")).hexdigest()
+
 
 async def get_token():
     params = {"method": "auth.getToken", "api_key": API_KEY, "format": "json"}
@@ -28,12 +32,13 @@ async def get_token():
         async with session.get(LASTFM_API, params=params) as resp:
             return (await resp.json())["token"]
 
+
 async def get_session(token: str):
     params = {
         "method": "auth.getSession",
         "api_key": API_KEY,
         "token": token,
-        "format": "json"
+        "format": "json",
     }
     params["api_sig"] = generate_api_sig(params)
     async with aiohttp.ClientSession() as session:
@@ -42,6 +47,7 @@ async def get_session(token: str):
             if "session" not in data:
                 raise Exception(f"Failed to get session. Response: {data}")
             return data["session"]["key"]
+
 
 async def auth_flow():
     token = await get_token()
@@ -54,7 +60,10 @@ async def auth_flow():
     print("Session key saved to", SESSION_FILE)
     return session_key
 
-async def scrobble(session_key: str, artist: str, track: str, timestamp: int, album: str = None):
+
+async def scrobble(
+    session_key: str, artist: str, track: str, timestamp: int, album: str = None
+):
     params = {
         "method": "track.scrobble",
         "api_key": API_KEY,
@@ -62,7 +71,7 @@ async def scrobble(session_key: str, artist: str, track: str, timestamp: int, al
         "artist": artist,
         "track": track,
         "timestamp": str(timestamp),
-        "format": "json"
+        "format": "json",
     }
     if album:
         params["album"] = album
@@ -71,6 +80,7 @@ async def scrobble(session_key: str, artist: str, track: str, timestamp: int, al
     async with aiohttp.ClientSession() as session:
         async with session.post(LASTFM_API, data=params) as resp:
             return await resp.json()
+
 
 async def main():
     if os.path.exists(SESSION_FILE):
@@ -92,5 +102,6 @@ async def main():
         response = await scrobble(session_key, artist, track, timestamp, album)
         print(f"Scrobble {i+1}/{count} → {response}")
         await asyncio.sleep(0.1)
+
 
 asyncio.run(main())
