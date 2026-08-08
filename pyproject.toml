@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.scripts]
-lastfm-scrobbler = "main:app"
+lastfm-scrobbler = "main:run"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
