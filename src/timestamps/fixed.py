@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from base import TimestampStrategy
 
+
 class FixedTimestampStrategy(TimestampStrategy):
     def initialize(self, count: int, interval: float, start: int | None = None) -> None:
         if start is None:

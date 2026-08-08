@@ -5,11 +5,14 @@ from typing import Any
 from base import ScrobbleMode
 from models import ScrobbleRequest
 
+
 class SingleMode(ScrobbleMode):
     def __init__(self) -> None:
         self.track: str | None = None
 
-    async def initialize(self, available_tracks: list[str], configuration: dict[str, Any]) -> None:
+    async def initialize(
+        self, available_tracks: list[str], configuration: dict[str, Any]
+    ) -> None:
         track = configuration.get("track")
         if not track:
             raise RuntimeError("Single mode requires a track name.")

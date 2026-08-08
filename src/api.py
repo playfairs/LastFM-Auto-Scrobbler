@@ -11,11 +11,13 @@ from aiohttp import ClientResponseError, ClientConnectorError, ServerTimeoutErro
 
 from config import AppConfig
 
+
 class LastFmApiError(Exception):
     def __init__(self, code: int, message: str) -> None:
         super().__init__(f"Last.fm API error {code}: {message}")
         self.code = code
         self.message = message
+
 
 class LastFmClient:
     def __init__(self, config: AppConfig) -> None:
@@ -48,9 +50,13 @@ class LastFmClient:
         try:
             async with aiohttp.ClientSession() as session:
                 if post:
-                    async with session.post(self.endpoint, data=params, raise_for_status=True) as resp:
+                    async with session.post(
+                        self.endpoint, data=params, raise_for_status=True
+                    ) as resp:
                         return await resp.json()
-                async with session.get(self.endpoint, params=params, raise_for_status=True) as resp:
+                async with session.get(
+                    self.endpoint, params=params, raise_for_status=True
+                ) as resp:
                     return await resp.json()
         except ClientResponseError as exc:
             text = exc.message or str(exc)
@@ -60,10 +66,19 @@ class LastFmClient:
         except json.JSONDecodeError as exc:
             raise RuntimeError(f"Malformed JSON response: {exc}") from exc
 
-    async def _call(self, method: str, params: dict[str, str], post: bool = False, sign: bool = False) -> dict[str, Any]:
+    async def _call(
+        self,
+        method: str,
+        params: dict[str, str],
+        post: bool = False,
+        sign: bool = False,
+    ) -> dict[str, Any]:
         response = await self._request(method, params, post=post, sign=sign)
         if "error" in response:
-            raise LastFmApiError(int(response.get("error", 0)), str(response.get("message", "Unknown error")))
+            raise LastFmApiError(
+                int(response.get("error", 0)),
+                str(response.get("message", "Unknown error")),
+            )
         return response
 
     async def get_token(self) -> str:
@@ -99,10 +114,17 @@ class LastFmClient:
                 result.append(str(item["name"]))
         return result
 
-    async def scrobble(self, session_key: str, artist: str, track: str, timestamp: int) -> dict[str, Any]:
+    async def scrobble(
+        self, session_key: str, artist: str, track: str, timestamp: int
+    ) -> dict[str, Any]:
         response = await self._call(
             "track.scrobble",
-            {"artist": artist, "track": track, "timestamp": str(timestamp), "sk": session_key},
+            {
+                "artist": artist,
+                "track": track,
+                "timestamp": str(timestamp),
+                "sk": session_key,
+            },
             post=True,
             sign=True,
         )

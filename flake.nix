@@ -11,7 +11,7 @@
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = import nixpkgs { inherit system; };
-        python = pkgs.python310;
+        python = pkgs.python312;
         pythonEnv =
           python.withPackages (ps: with ps; [ aiohttp python-dotenv typer ]);
         formatters = (treefmt-nix.lib.evalModule pkgs (_: {
@@ -29,9 +29,6 @@
           default = pkgs.mkShell {
             buildInputs =
               [ pythonEnv pkgs.black pkgs.isort pkgs.ruff pkgs.git ];
-            shellHook = ''
-              echo "Entering Last.fm Scrobbler development shell"
-            '';
           };
         };
 

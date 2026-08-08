@@ -5,6 +5,7 @@ import webbrowser
 from api import LastFmClient, LastFmApiError
 from config import AppConfig
 
+
 class AuthManager:
     def __init__(self, client: LastFmClient, config: AppConfig) -> None:
         self.client = client
@@ -12,7 +13,9 @@ class AuthManager:
 
     async def authenticate(self) -> str:
         token = await self.client.get_token()
-        url = f"https://www.last.fm/api/auth/?api_key={self.config.api_key}&token={token}"
+        url = (
+            f"https://www.last.fm/api/auth/?api_key={self.config.api_key}&token={token}"
+        )
         print("Open this URL in your browser to authorize the application:")
         print(url)
         try:

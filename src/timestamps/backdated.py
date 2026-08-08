@@ -4,6 +4,7 @@ import time
 
 from base import TimestampStrategy
 
+
 class BackdatedTimestampStrategy(TimestampStrategy):
     def initialize(self, count: int, interval: float, start: int | None = None) -> None:
         now = time.time()

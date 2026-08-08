@@ -9,6 +9,7 @@ from models import ScrobbleConfiguration, ScrobbleRequest, ScrobbleResult
 from modes.base import ScrobbleMode
 from timestamps.base import TimestampStrategy
 
+
 class ScrobbleEngine:
     def __init__(
         self,
@@ -29,20 +30,34 @@ class ScrobbleEngine:
             raise RuntimeError(f"No top tracks found for artist '{artist}'.")
         return tracks[:pool_size]
 
-    async def preview(self, tracks: list[str], start_timestamp: int | None = None) -> list[ScrobbleRequest]:
+    async def preview(
+        self, tracks: list[str], start_timestamp: int | None = None
+    ) -> list[ScrobbleRequest]:
         count = self.configuration.count
-        self.timestamp_strategy.initialize(count, self.configuration.delay, start_timestamp)
+        self.timestamp_strategy.initialize(
+            count, self.configuration.delay, start_timestamp
+        )
         await self.mode.initialize(tracks, {"track": self.configuration.track_override})
         requests: list[ScrobbleRequest] = []
         for _ in range(count):
             request = self.mode.next_request()
             timestamp = self.timestamp_strategy.next_timestamp()
-            requests.append(ScrobbleRequest(artist=self.configuration.artist, track=request.track, timestamp=timestamp))
+            requests.append(
+                ScrobbleRequest(
+                    artist=self.configuration.artist,
+                    track=request.track,
+                    timestamp=timestamp,
+                )
+            )
         return requests
 
-    async def scrobble_all(self, tracks: list[str], start_timestamp: int | None = None) -> list[ScrobbleResult]:
+    async def scrobble_all(
+        self, tracks: list[str], start_timestamp: int | None = None
+    ) -> list[ScrobbleResult]:
         count = self.configuration.count
-        self.timestamp_strategy.initialize(count, self.configuration.delay, start_timestamp)
+        self.timestamp_strategy.initialize(
+            count, self.configuration.delay, start_timestamp
+        )
         await self.mode.initialize(tracks, {"track": self.configuration.track_override})
         results: list[ScrobbleResult] = []
         for index in range(count):
@@ -74,7 +89,11 @@ class ScrobbleEngine:
                 scrobble = scrobbles.get("scrobble")
                 if isinstance(scrobble, dict):
                     accepted = bool(int(scrobble.get("accepted", 0)))
-                    ignored = bool(int(scrobble.get("ignored", 0))) if scrobble.get("ignored") is not None else False
+                    ignored = (
+                        bool(int(scrobble.get("ignored", 0)))
+                        if scrobble.get("ignored") is not None
+                        else False
+                    )
                     ignored_message = scrobble.get("ignoredMessage")
             return ScrobbleResult(
                 request=request,

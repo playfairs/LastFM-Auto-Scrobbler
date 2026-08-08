@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from base import TimestampStrategy
 
+
 class CustomTimestampStrategy(TimestampStrategy):
     def __init__(self) -> None:
         self.start_time: int | None = None
@@ -11,7 +12,9 @@ class CustomTimestampStrategy(TimestampStrategy):
 
     def initialize(self, count: int, interval: float, start: int | None = None) -> None:
         if start is None:
-            raise RuntimeError("Custom timestamp strategy requires a start timestamp or date conversion.")
+            raise RuntimeError(
+                "Custom timestamp strategy requires a start timestamp or date conversion."
+            )
         self.start_time = int(start)
         self.interval = interval
 

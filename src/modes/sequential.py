@@ -5,12 +5,15 @@ from typing import Any
 from base import ScrobbleMode
 from models import ScrobbleRequest
 
+
 class SequentialMode(ScrobbleMode):
     def __init__(self) -> None:
         self.pool: list[str] = []
         self.position = 0
 
-    async def initialize(self, available_tracks: list[str], configuration: dict[str, Any]) -> None:
+    async def initialize(
+        self, available_tracks: list[str], configuration: dict[str, Any]
+    ) -> None:
         if not available_tracks:
             raise RuntimeError("No tracks available for sequential mode.")
         self.pool = available_tracks.copy()

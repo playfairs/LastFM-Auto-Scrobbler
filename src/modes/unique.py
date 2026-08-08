@@ -6,12 +6,15 @@ from typing import Any
 from base import ScrobbleMode
 from models import ScrobbleRequest
 
+
 class UniqueMode(ScrobbleMode):
     def __init__(self) -> None:
         self.pool: list[str] = []
         self.remaining: list[str] = []
 
-    async def initialize(self, available_tracks: list[str], configuration: dict[str, Any]) -> None:
+    async def initialize(
+        self, available_tracks: list[str], configuration: dict[str, Any]
+    ) -> None:
         if not available_tracks:
             raise RuntimeError("No tracks available for unique mode.")
         self.pool = available_tracks.copy()

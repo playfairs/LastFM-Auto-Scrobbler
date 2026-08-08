@@ -3,11 +3,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+
 @dataclass(frozen=True)
 class ScrobbleRequest:
     artist: str
     track: str
     timestamp: int
+
 
 @dataclass(frozen=True)
 class ScrobbleResult:
@@ -21,6 +23,7 @@ class ScrobbleResult:
     def success(self) -> bool:
         return self.accepted and not self.ignored and self.error is None
 
+
 @dataclass(frozen=True)
 class ScrobbleConfiguration:
     artist: str
@@ -33,6 +36,7 @@ class ScrobbleConfiguration:
     preview: bool = False
     yes: bool = False
     verbose: bool = False
+
 
 @dataclass(frozen=True)
 class ConfigSummary:

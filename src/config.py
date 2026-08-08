@@ -11,6 +11,7 @@ DEFAULT_DELAY = 1.0
 DEFAULT_MODE = "random"
 DEFAULT_TIMESTAMP = "current"
 
+
 @dataclass(frozen=True)
 class AppConfig:
     api_key: str
