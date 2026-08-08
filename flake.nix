@@ -13,7 +13,7 @@
         pkgs = import nixpkgs { inherit system; };
         python = pkgs.python312;
         pythonEnv =
-          python.withPackages (ps: with ps; [ aiohttp python-dotenv typer ]);
+          python.withPackages (ps: with ps; [ aiohttp python-dotenv typer pip setuptools wheel ]);
         formatters = (treefmt-nix.lib.evalModule pkgs (_: {
           projectRootFile = ".git/config";
           programs = {
