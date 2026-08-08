@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from base import TimestampStrategy
+from .base import TimestampStrategy
 
 
 class FixedTimestampStrategy(TimestampStrategy):

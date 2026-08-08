@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import time
 
-from base import TimestampStrategy
+from .base import TimestampStrategy
 
 
 class BackdatedTimestampStrategy(TimestampStrategy):

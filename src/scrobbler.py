@@ -37,11 +37,21 @@ class ScrobbleEngine:
         self.timestamp_strategy.initialize(
             count, self.configuration.delay, start_timestamp
         )
-        await self.mode.initialize(tracks, {"track": self.configuration.track_override})
+        await self.mode.initialize(
+            tracks,
+            {
+                "track": self.configuration.track_override,
+                "count": count,
+                "delay": self.configuration.delay,
+            },
+        )
         requests: list[ScrobbleRequest] = []
         for _ in range(count):
             request = self.mode.next_request()
-            timestamp = self.timestamp_strategy.next_timestamp()
+            if request.timestamp:
+                timestamp = request.timestamp
+            else:
+                timestamp = self.timestamp_strategy.next_timestamp()
             requests.append(
                 ScrobbleRequest(
                     artist=self.configuration.artist,
@@ -58,11 +68,21 @@ class ScrobbleEngine:
         self.timestamp_strategy.initialize(
             count, self.configuration.delay, start_timestamp
         )
-        await self.mode.initialize(tracks, {"track": self.configuration.track_override})
+        await self.mode.initialize(
+            tracks,
+            {
+                "track": self.configuration.track_override,
+                "count": count,
+                "delay": self.configuration.delay,
+            },
+        )
         results: list[ScrobbleResult] = []
         for index in range(count):
             request = self.mode.next_request()
-            timestamp = self.timestamp_strategy.next_timestamp()
+            if request.timestamp:
+                timestamp = request.timestamp
+            else:
+                timestamp = self.timestamp_strategy.next_timestamp()
             scrobble_request = ScrobbleRequest(
                 artist=self.configuration.artist,
                 track=request.track,
@@ -70,6 +90,7 @@ class ScrobbleEngine:
             )
             result = await self._submit(scrobble_request)
             results.append(result)
+            await asyncio.sleep(self.configuration.delay)
         return results
 
     async def _submit(self, request: ScrobbleRequest) -> ScrobbleResult:

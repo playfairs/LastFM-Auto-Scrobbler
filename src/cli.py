@@ -16,6 +16,7 @@ from modes.random import RandomMode
 from modes.sequential import SequentialMode
 from modes.unique import UniqueMode
 from modes.single import SingleMode
+from modes.safe import SafeMode
 from scrobbler import ScrobbleEngine
 from timestamps.backdated import BackdatedTimestampStrategy
 from timestamps.current import CurrentTimestampStrategy
@@ -29,6 +30,7 @@ MODE_MAP: dict[str, Any] = {
     "sequential": SequentialMode,
     "unique": UniqueMode,
     "single": SingleMode,
+    "safe": SafeMode,
 }
 
 TIMESTAMP_MAP: dict[str, Any] = {
