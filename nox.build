@@ -1,0 +1,15 @@
+project "lfas" {
+    description = "A CLI autoscrobbler for Last.fm"
+    repository = "https://github.com/playfairs/LastFM-Auto-Scrobbler"
+    authors = ["playfairs"]
+    version = "1.0.0"
+    license = file("./UNLICENSE")
+    edition = "1"
+    dependencies = []
+
+    executable.rust "lfas" {
+        sources = ["src/main.rs"]
+        flags = []
+        install = true
+    }
+}

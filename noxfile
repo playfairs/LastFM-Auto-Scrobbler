@@ -1,0 +1,17 @@
+tasks:
+    build:
+        run: cargo build
+    check:
+        run: cargo check --all-targets
+    test:
+        run: cargo test --all-targets
+    format:
+        run: cargo fmt --all
+    lint:
+        run: cargo clippy --all-targets --all-features -- -D warnings
+    cli:
+        run: cargo run -- --help
+    release:
+        run: cargo build --release
+    clean:
+        run: cargo clean

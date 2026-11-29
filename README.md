@@ -1,195 +1,63 @@
-# Last.fm Auto Scrobbler
+# LFAS (Last.fm Auto Scrobbler)
 
-A CLI autoscrobbler for Last.fm that automates play submissions and can be used to bot plays, not just manually submit tracks.
+**LFAS** is a Rust CLI for Last.fm authentication, metadata lookup, scrobble planning, and scrobble submission.
 
->[!WARNING]
-> This project is intended for automated Last.fm scrobbling and botting plays. Use it responsibly and be aware that automated activity may violate Last.fm terms of service and could result in account penalties.
+## Setup
 
-This project is designed for automated Last.fm scrobbling with reusable authentication, track discovery, multiple scrobbling modes, and timestamp strategies.
+Copy `.env.example` to `.env` and add a Last.fm API key and secret:
 
-## Requirements
-
-- Python 3.10+
-- `aiohttp`
-- `python-dotenv`
-- `typer`
-
-## Installation
-
-```bash
-cd "LastFM Auto Scrobbler"
-python -m pip install .
-```
-
-For development:
-
-```bash
-python -m pip install -e .
-```
-
-## Easy run with Just
-
-If you have `just` installed, use the provided `justfile`:
-
-```bash
-just install
-just auth
-just scrobble -- --artist "$uicideboy$" --count 10
-```
-
-You can also run any command through the project module:
-
-```bash
-just run scrobble -- --artist "$uicideboy$" --count 10
-```
-
-## Configuration
-
-Create a `.env` file in the project root with your Last.fm credentials:
+you can obtain these at **https://www.last.fm/api/account/create**, Last.fm sucks and doesn't
+make this clear, you can also veiw existing apps at **https://www.last.fm/api/accounts**, but this
+doesn't show API Secrets, only API Keys, so make sure you copy BOTH of them, the callback URL can be empty, and the homepage URL can be anything, it doesn't matter.
 
 ```env
-API_KEY=your_api_key
-API_SECRET=your_api_secret
+API_KEY=ur_api_key
+API_SECRET=ur_api_secret
 ```
 
-Do not commit `.env`.
-
-## Authentication
-
-Authenticate once with the Last.fm API:
+Build and run with Cargo:
 
 ```bash
-python -m lastfm_scrobbler auth
+cargo run -- auth
+cargo run -- track --artist "Artist" --track "Track" --count 10 --preview --yes
 ```
 
-or once installed:
+## Commands
+
+- `lfas auth`: authorize and save a session key
+- `lfas session [--clear]`: inspect or clear the session
+- `lfas config`: show configured paths and credential status
+- `lfas track --artist ... --track ... [--album ...] --count ...`: scrobble a specific track
+- `lfas album --artist ... --album ... [--tracks 1 3] [--repetitions ...] [--shuffle]`: scrobble an album
+- `lfas artist --artist ... [--count ...] [--shuffle] [--unique]`: scrobble tracks from an artist
+- `lfas random [--artist ...] [--album ...] [--artists ...] [--tracks "Artist - Track"] [--count ...]`: random discovery
+- `lfas queue create|preview|run`: create, preview, or execute JSON queues
+- `lfas lookup track|album|artist ...`: inspect Last.fm metadata
+
+Global options include `--verbose`, `--quiet`, `--json`, `--dry-run`, `--yes`, and `--help`.
+
+## Development
+
+Use the workspace Nox build and automation system for development tasks:
 
 ```bash
-lastfm-scrobbler auth
+nox task build
+nox task check
+nox test
+nox task format
+nox task lint
+nox task cli
+nox run lfas -- track --artist "Artist" --track "Song" --count 1 --dry-run --yes
+nox task release
+nox clean
 ```
 
-This stores a session key in `lastfm_session.txt`.
-
-## Usage
+The Nix development shell provides Rust, Cargo, Clippy, rustfmt, Nix tooling, and Nox:
 
 ```bash
-python -m lastfm_scrobbler scrobble --artist "$uicideboy$" --count 20
+nix develop
+nix build
+nix fmt
 ```
 
-or installed:
-
-```bash
-lastfm-scrobbler scrobble --artist "$uicideboy$" --count 20
-```
-
-### Options
-
-- `--artist`: Artist name to fetch top tracks for.
-- `--count`: Number of scrobbles to submit.
-- `--mode`: Scrobbling mode (`random`, `sequential`, `unique`, `single`).
-- `--track-pool`: Number of top tracks to fetch.
-- `--delay`: Seconds between generated timestamps.
-- `--timestamp`: Timestamp strategy (`current`, `backdated`, `fixed`, `custom`).
-- `--track`: Track name for `single` mode.
-- `--preview`: Preview planned scrobbles without submitting.
-- `--yes`: Skip confirmation prompts.
-- `--verbose`: Show extra details.
-- `--custom-date`: ISO date/time or Unix timestamp for `fixed`/`custom` strategies.
-
-## Scrobbling modes
-
-- `random`: Randomly select one top track for each scrobble.
-- `sequential`: Scrobble tracks in order and wrap.
-- `unique`: Use each track once per cycle, then reshuffle.
-- `single`: Submit the same track for every scrobble.
-
-### Examples
-
-Random top tracks:
-
-```bash
-lastfm-scrobbler scrobble --artist "$uicideboy$" --count 30 --mode random
-```
-
-Sequential order:
-
-```bash
-lastfm-scrobbler scrobble --artist "$uicideboy$" --count 20 --mode sequential
-```
-
-Unique cycle:
-
-```bash
-lastfm-scrobbler scrobble --artist "$uicideboy$" --count 60 --mode unique
-```
-
-Single track:
-
-```bash
-lastfm-scrobbler scrobble --artist "$uicideboy$" --track "Thorns" --mode single --count 50
-```
-
-## Timestamp strategies
-
-- `current`: Start at the current time and advance by `--delay`.
-- `backdated`: Generate timestamps backwards from now, spaced by `--delay`.
-- `fixed`: Use the same Unix timestamp for every scrobble.
-- `custom`: Use a provided date/time and advance by `--delay`.
-
-Example fixed timestamp:
-
-```bash
-lastfm-scrobbler scrobble --artist "$uicideboy$" --count 10 --timestamp fixed --custom-date 1750000000
-```
-
-Example custom date:
-
-```bash
-lastfm-scrobbler scrobble --artist "$uicideboy$" --count 10 --timestamp custom --custom-date "2026-08-08T12:00:00Z"
-```
-
-## Preview mode
-
-```bash
-lastfm-scrobbler scrobble --artist "$uicideboy$" --count 5 --preview
-```
-
-## Session management
-
-Check session status:
-
-```bash
-lastfm-scrobbler session
-```
-
-Clear the saved session:
-
-```bash
-lastfm-scrobbler session --clear
-```
-
-## Configuration command
-
-```bash
-lastfm-scrobbler config
-```
-
-Shows endpoint, session file, default values, and available modes.
-
-## Troubleshooting
-
-- Ensure `.env` contains both `API_KEY` and `API_SECRET`.
-- Remove `lastfm_session.txt` and re-run `auth` to refresh authentication.
-- Use `--preview` to verify planned scrobbles before submitting.
-- Increase `--delay` if requests are rejected or rate limited.
-
-## Notes
-
-This tool uses a shared Last.fm API client, a session file, and independent scrobble modes and timestamp strategies for maintainability and future extension.
-
-## Contributing
-
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change, honestly, I don't see any reason to make this tool better considering what it is..
-
->[!NOTE]
-> If for some reason the warning at the top didn't convince you enough to back away, I do not recommend doing this on your primary account, this includes both running it ON your account, but also using the API Key from your primary account, if you want to first test it, I suggest making a new LastFM account and a new LastFM Developer Account, just to be safe.
+Session keys are stored with owner-only permissions on Unix systems. The session path can be overridden with `LFAS_SESSION_FILE`; queue and cache directories can be overridden with `LFAS_QUEUE_DIR` and `LFAS_CACHE_DIR`.

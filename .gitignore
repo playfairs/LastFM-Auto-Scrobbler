@@ -5,3 +5,6 @@ __pycache__
 .vscode
 *venv
 *.egg*
+target/
+build/
+nox.state
