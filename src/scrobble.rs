@@ -5,8 +5,8 @@ use crate::output;
 use crate::plan::{self, Scrobble};
 use crate::session;
 use dialoguer::Confirm;
-use rand::seq::SliceRandom;
 use rand::SeedableRng;
+use rand::seq::SliceRandom;
 use serde::Serialize;
 use serde_json::Value;
 use std::time::Duration;
@@ -20,19 +20,29 @@ struct ExecutionSummary {
 
 pub async fn track(args: TrackArgs, common: CommonArgsView) -> Result<()> {
     let artist = prompt_optional(args.artist, "Artist")?;
-    let track = prompt_optional(args.track, "Track")?;
     let album = args.album;
-    let mut entries = Vec::new();
-    for _ in 0..args.count {
-        entries.push((artist.clone(), track.clone(), album.clone()));
-    }
-    let plan = build_entries(
-        entries,
-        common.seed,
-        &args.common.timestamp,
-        args.common.delay,
-        args.common.start_timestamp,
-    );
+    let track = match args.track {
+        Some(track) if !track.trim().is_empty() => Some(track),
+        Some(_) => None,
+        None => prompt_track()?,
+    };
+    let entries = if let Some(track) = track {
+        (0..args.count)
+            .map(|_| (artist.clone(), track.clone(), album.clone()))
+            .collect()
+    } else {
+        let tracks = api::top_tracks(&artist, 50).await?;
+        if tracks.is_empty() {
+            return Err(AppError::message(format!(
+                "No top tracks were returned for {artist}"
+            )));
+        }
+        select_random_tracks(&tracks, args.count, common.seed)
+            .into_iter()
+            .map(|track| (artist.clone(), track, None))
+            .collect()
+    };
+    let plan = build_entries(entries);
     execute(plan, common).await
 }
 
@@ -59,17 +69,7 @@ pub async fn album(args: AlbumArgs, common: CommonArgsView) -> Result<()> {
                 .map(|track| (artist_name.clone(), track, Some(album.clone()))),
         );
     }
-    execute(
-        build_entries(
-            entries,
-            common.seed,
-            &args.common.timestamp,
-            args.common.delay,
-            args.common.start_timestamp,
-        ),
-        common,
-    )
-    .await
+    execute(build_entries(entries), common).await
 }
 
 pub async fn artist(args: ArtistArgs, common: CommonArgsView) -> Result<()> {
@@ -104,17 +104,7 @@ pub async fn artist(args: ArtistArgs, common: CommonArgsView) -> Result<()> {
         .into_iter()
         .map(|track| (artist.clone(), track, None))
         .collect();
-    execute(
-        build_entries(
-            entries,
-            common.seed,
-            &args.common.timestamp,
-            args.common.delay,
-            args.common.start_timestamp,
-        ),
-        common,
-    )
-    .await
+    execute(build_entries(entries), common).await
 }
 
 pub async fn random(args: RandomArgs, common: CommonArgsView) -> Result<()> {
@@ -165,17 +155,7 @@ pub async fn random(args: RandomArgs, common: CommonArgsView) -> Result<()> {
             selected.push(entries[i].clone());
         }
     }
-    execute(
-        build_entries(
-            selected,
-            common.seed,
-            &args.common.timestamp,
-            args.common.delay,
-            args.common.start_timestamp,
-        ),
-        common,
-    )
-    .await
+    execute(build_entries(selected), common).await
 }
 
 fn prompt_optional(value: Option<String>, label: &str) -> Result<String> {
@@ -195,27 +175,46 @@ fn prompt_optional(value: Option<String>, label: &str) -> Result<String> {
     }
 }
 
-fn build_entries(
-    entries: Vec<(String, String, Option<String>)>,
-    seed: Option<u64>,
-    timestamp: &crate::cli::TimestampMode,
-    delay: u64,
-    start: Option<i64>,
-) -> Vec<Scrobble> {
-    let timestamps = plan::timestamps(entries.len(), timestamp, delay, start, seed);
+fn prompt_track() -> Result<Option<String>> {
+    let track = dialoguer::Input::<String>::new()
+        .with_prompt("Track (leave blank for random tracks by artist)")
+        .allow_empty(true)
+        .interact_text()
+        .map_err(|error| AppError::message(error.to_string()))?;
+    Ok((!track.trim().is_empty()).then_some(track))
+}
+
+fn select_random_tracks(tracks: &[String], count: u32, seed: Option<u64>) -> Vec<String> {
+    match seed {
+        Some(seed) => {
+            let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
+            (0..count)
+                .filter_map(|_| tracks.choose(&mut rng).cloned())
+                .collect()
+        }
+        None => {
+            let mut rng = rand::thread_rng();
+            (0..count)
+                .filter_map(|_| tracks.choose(&mut rng).cloned())
+                .collect()
+        }
+    }
+}
+
+fn build_entries(entries: Vec<(String, String, Option<String>)>) -> Vec<Scrobble> {
     entries
         .into_iter()
-        .zip(timestamps)
-        .map(|((artist, track, album), timestamp)| Scrobble {
+        .map(|(artist, track, album)| Scrobble {
             artist,
             track,
             album,
-            timestamp,
+            timestamp: 0,
         })
         .collect()
 }
 
-pub async fn execute(plan: Vec<Scrobble>, common: CommonArgsView) -> Result<()> {
+pub async fn execute(mut plan: Vec<Scrobble>, common: CommonArgsView) -> Result<()> {
+    plan::assign_timestamps(&mut plan, common.seed)?;
     preview(&plan, common.json, common.quiet)?;
     if common.dry_run {
         return Ok(());
@@ -319,4 +318,19 @@ fn preview(plan: &[Scrobble], json: bool, quiet: bool) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn random_track_selection_returns_one_pick_per_play_with_replacement() {
+        let tracks = vec!["One".to_string(), "Two".to_string()];
+
+        let selected = select_random_tracks(&tracks, 5, Some(7));
+
+        assert_eq!(selected.len(), 5);
+        assert!(selected.iter().all(|track| tracks.contains(track)));
+    }
 }

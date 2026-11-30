@@ -39,21 +39,8 @@ pub struct CommonArgs {
     pub dry_run: bool,
     #[arg(long)]
     pub yes: bool,
-    #[arg(long, default_value = "60")]
-    pub delay: u64,
-    #[arg(long, value_enum, default_value = "backdated")]
-    pub timestamp: TimestampMode,
     #[arg(long)]
     pub seed: Option<u64>,
-    #[arg(long)]
-    pub start_timestamp: Option<i64>,
-}
-
-#[derive(Clone, ValueEnum)]
-pub enum TimestampMode {
-    Current,
-    Backdated,
-    Fixed,
 }
 
 #[derive(Args)]

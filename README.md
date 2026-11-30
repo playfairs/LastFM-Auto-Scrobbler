@@ -34,7 +34,11 @@ cargo run -- track --artist "Artist" --track "Track" --count 10 --preview --yes
 - `lfas queue create|preview|run`: create, preview, or execute JSON queues
 - `lfas lookup track|album|artist ...`: inspect Last.fm metadata
 
+When using `lfas track` interactively, leave the track prompt blank to randomly pick a top track by the specified artist for each play. Picks may repeat, matching the legacy v2 behavior.
+
 Global options include `--verbose`, `--quiet`, `--json`, `--dry-run`, `--yes`, and `--help`.
+
+All submitted scrobbles get random, unique timestamps within the previous seven days, but at least three minutes old. Timestamps are submitted in chronological order. This behavior is automatic and is not configurable.
 
 ## Development
 

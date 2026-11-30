@@ -1,8 +1,10 @@
-use chrono::Utc;
-use rand::{rngs::StdRng, seq::SliceRandom, SeedableRng};
+use rand::{SeedableRng, rngs::StdRng, seq::SliceRandom};
 use serde::Serialize;
 
-use crate::cli::TimestampMode;
+use crate::error::{AppError, Result};
+
+const TIMESTAMP_WINDOW_SECONDS: i64 = 7 * 24 * 60 * 60;
+const MINIMUM_AGE_SECONDS: i64 = 3 * 60;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Scrobble {
@@ -12,29 +14,36 @@ pub struct Scrobble {
     pub timestamp: i64,
 }
 
-pub fn timestamps(
-    count: usize,
-    mode: &TimestampMode,
-    spacing: u64,
-    start: Option<i64>,
-    _seed: Option<u64>,
-) -> Vec<i64> {
-    let now = Utc::now().timestamp();
-    match mode {
-        TimestampMode::Fixed => vec![start.unwrap_or(now); count],
-        TimestampMode::Current => {
-            let first = start.unwrap_or(now);
-            (0..count)
-                .map(|i| first + (i as i64) * spacing as i64)
-                .collect()
-        }
-        TimestampMode::Backdated => {
-            let end = start.unwrap_or(now);
-            (0..count)
-                .map(|i| end - ((count - i - 1) as i64) * spacing as i64)
-                .collect()
-        }
+pub fn timestamps(count: usize, now: i64, seed: Option<u64>) -> Result<Vec<i64>> {
+    let earliest = now - TIMESTAMP_WINDOW_SECONDS;
+    let latest = now - MINIMUM_AGE_SECONDS;
+    let available = (latest - earliest + 1) as usize;
+    if count > available {
+        return Err(AppError::message(format!(
+            "Cannot assign {count} unique timestamps within the seven-day window"
+        )));
     }
+
+    let mut offsets = match seed {
+        Some(seed) => {
+            rand::seq::index::sample(&mut StdRng::seed_from_u64(seed), available, count).into_vec()
+        }
+        None => rand::seq::index::sample(&mut rand::thread_rng(), available, count).into_vec(),
+    };
+    offsets.sort_unstable();
+    Ok(offsets
+        .into_iter()
+        .map(|offset| earliest + offset as i64)
+        .collect())
+}
+
+pub fn assign_timestamps(scrobbles: &mut [Scrobble], seed: Option<u64>) -> Result<()> {
+    let now = chrono::Utc::now().timestamp();
+    let timestamps = timestamps(scrobbles.len(), now, seed)?;
+    for (scrobble, timestamp) in scrobbles.iter_mut().zip(timestamps) {
+        scrobble.timestamp = timestamp;
+    }
+    Ok(())
 }
 
 pub fn shuffle<T>(items: &mut [T], seed: Option<u64>) {
@@ -47,17 +56,32 @@ pub fn shuffle<T>(items: &mut [T], seed: Option<u64>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cli::TimestampMode;
 
     #[test]
-    fn backdated_timestamps_are_chronological() {
-        let timestamps = timestamps(3, &TimestampMode::Backdated, 60, Some(1000), None);
-        assert_eq!(timestamps, vec![880, 940, 1000]);
+    fn timestamps_are_unique_chronological_and_within_requested_window() {
+        let now = 1_000_000;
+        let timestamps = timestamps(500, now, Some(7)).unwrap();
+
+        assert_eq!(timestamps.len(), 500);
+        assert!(timestamps.windows(2).all(|pair| pair[0] < pair[1]));
+        assert!(
+            timestamps
+                .iter()
+                .all(|timestamp| *timestamp >= now - TIMESTAMP_WINDOW_SECONDS
+                    && *timestamp <= now - MINIMUM_AGE_SECONDS)
+        );
     }
 
     #[test]
-    fn fixed_timestamp_is_reused() {
-        let timestamps = timestamps(3, &TimestampMode::Fixed, 60, Some(1234), None);
-        assert_eq!(timestamps, vec![1234, 1234, 1234]);
+    fn timestamp_generation_is_reproducible_with_a_seed() {
+        assert_eq!(
+            timestamps(10, 1_000_000, Some(7)).unwrap(),
+            timestamps(10, 1_000_000, Some(7)).unwrap()
+        );
+    }
+
+    #[test]
+    fn zero_scrobbles_produces_no_timestamps() {
+        assert!(timestamps(0, 1000, None).unwrap().is_empty());
     }
 }
